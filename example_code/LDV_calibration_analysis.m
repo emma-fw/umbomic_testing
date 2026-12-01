@@ -8,18 +8,21 @@
 % of the LDV. The 4th channel is left not connected.
 
 %% Set Up
+%% ~~INSTRUMENT SETTINGS , CHECK TO BE SURE THEY MATCH YOUR SITUATION!! ~~~~
+%LDVsens_mPsPv = 0.005;  %sensitivity of your LDV in m/s/V. Usually 0.002 or 0.005
 
-% Suppress warning messages
+% Suppress warning messages , why do we suppress warnings?
 warning off
 
 [fileName, filePath] = uigetfile('*.txt');
+LDVsens_mPsPv = input('Enter LDV sensitivity in m/s/v:  ');
 dirr = pwd;
 % Modify to reflect name of file where data is (replace data_folder)
 %data_dir = "data/ew106_04_29_2026/";
 %data_dir2 = "data/ew105_4_22_26/";
 
 % Load transfer functions
-tfs = load('common_tfs_new.mat').tfs;
+tfs = load('common_tfs_AZ.mat').tfs;
 %tfs.integrator = s
 % Assign channels:
 % Ch1: Reference Microphone ("probe"), units of pressure (Pa)
@@ -27,7 +30,7 @@ tfs = load('common_tfs_new.mat').tfs;
 % Ch3: Laser Doppler Vibrometer ("ldv"), units of velocity (m/s)
 % Ch4: Crown amplifier ("amp"), units of volts (V)
 names = {'probe', 'accel', 'ldv', 'amp'};
-units = {'Pa', 'V', 'm/s', 'V'};
+units = {'Pa', 'm/s', 'm/s', 'V'};
 
 % Assign channel transfer functions (TF)
 % If Ch1 ref mic is set to 20dB, use logain. If set to 40dB, use higain.
@@ -37,15 +40,15 @@ units = {'Pa', 'V', 'm/s', 'V'};
 %crown amp is on ch4 calibrated to volts. Use this for diagnostics
 % we want ground truth ./ LDV response so this will be
 % s*Ch2./ Ch3
-higain = {1, %integrator tf here, 0.002, 1};
-%higain = {1/(100*tfs.cal_10_31_25), 1/tfs.higain, 0.002, 1};
-logain = {1/(10*tfs.cal_10_31_25), 1/tfs.higain, 0.002, 1};
+higain = {1, 1/tfs.LDV_cal_BKaccel2080278, LDVsens_mPsPv, 1};
+%higain = {1/(100*tfs.cal_10_31_25), 1/tfs.higain, LDVsens_mPs, 1};
+%logain = {1/(10*tfs.cal_10_31_25), 1/tfs.higain, LDVsens_mPs, 1};
 
 % Define s as complex frequency domain
 clear s;
 s = tf('s');
 
-%% Load Data
+% Load Data
 
 % Example loading 4 channel data
 data1 = pxi_to_frd(strcat(filePath,fileName), names, units, higain);
@@ -58,28 +61,49 @@ data1 = pxi_to_frd(strcat(filePath,fileName), names, units, higain);
 %% Plot UmboMic Output re Displacement (Bench or cadaveric)
 % Compensate for LDV delay
 f = data1.Frequency;
-%tau = 0.045e-3;
-tau = 0;    %no delay to plot raw
+% hand calibrated tau or time delay for each setup and setting
+%tau has units of seconds and can be determined by looking at group delay
+%tau = 0.045e-3;  %not sure where this came from.
+% 'Better' LDV is CLV1000 Serial number 1062914. Optical bench is in a
+% black box outside the rack.
+%tau = -6.5e-5;    %Better CLV at 5kHz LPF, .005 m/s/v sens
+%tau = -9e-6;    %Better CLV at 50kHz LPF, .005 m/s/v sens
+%tau = -17e-6;    %Better CLV at 20kHz LPF, .005 m/s/v sens
+%tau = -2.5e-6;    %Better CLV at no LPF, .005 m/s/v sens
+
+% 'Worse' LDV is CLV1000 #5051762. This one has a very dim laser spot. The
+% optical bench is built into the rack. IE the fiber comes from the rack'
+tau = -4.3e-5; % worse CLV at no LPF, .002 m/s/v sens.
+tau = -4.6e-5; % worse CLV at 100kHz LPF, .002 m/s/v sens.
+tau = -5.8e-5; % worse CLV at 20kHz LPF, .002 m/s/v sens.
+tau = -1.04e-4; % worse CLV at 5kHz LPF, .002 m/s/v sens.
+%compute the delay TF
 H_delay = frd(exp(-1j*2*pi*f*tau), f, 'FrequencyUnit', 'Hz');
 
-figure(1);
+figure;
 clf;
 t = tiledlayout(3,1);
 nexttile([2,1]);
 
-data1_s = (H_delay*data1('ldv')*s)/data1('accel');
+% delay the LDV data and divide by 'ground truth accelerometer velocity to
+% check the calibration
+data1_s = (H_delay*data1('ldv'))/data1('accel');
+
+%compute group delay as the negative of the derivative of phase/omega
+grpDelay = -diff(angle(data1_s.ResponseData(:)))./ diff(f*2*pi);
+
 %data2_s = (H_delay*data2('cant')*s)/data2('ldv');
 
 % Plot Magnitude
-loglog_pxi_frd(data1_s, 1, 1e6, 'Linewidth', 4);
+loglog_pxi_frd(data1_s, 1, 1, 'Linewidth', 4);
 %loglog_pxi_frd(data2_s, 1, 1e6, 'Linewidth', 4);
 
-legend('Shrew 1', 'Shrew 2')
+%legend('Shrew 1', 'Shrew 2')
 xlabel('Frequency [kHz]')
-ylabel('Charge re Displacement [nm/Pa]')
+ylabel('LDV vel re accel vel [m/s/m/s]')
 xlim([100, 10e3])
 % ylim([1e-1,1e1]) % Change if needed
-title('Sensitivity')
+title(['LDV calibration ', fileName])
 
 % Plot Phase
 nexttile([1,1])
@@ -101,7 +125,9 @@ ylabel('Phase [degrees]')
 improvePlot(900,600); % Changes plot dimensions
 fontsize(20,"points")
 
-
+% plot group delay
+figure;semilogx(f(2:end),grpDelay)
+title(['Group delay ', fileName])
 
 %% Plot Noisefloors
 figure(2);
