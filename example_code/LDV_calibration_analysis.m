@@ -37,7 +37,7 @@ units = {'Pa', 'V', 'm/s', 'V'};
 %crown amp is on ch4 calibrated to volts. Use this for diagnostics
 % we want ground truth ./ LDV response so this will be
 % s*Ch2./ Ch3
-higain = {1, 2i*pi*, 0.002, 1};
+higain = {1, %integrator tf here, 0.002, 1};
 %higain = {1/(100*tfs.cal_10_31_25), 1/tfs.higain, 0.002, 1};
 logain = {1/(10*tfs.cal_10_31_25), 1/tfs.higain, 0.002, 1};
 
