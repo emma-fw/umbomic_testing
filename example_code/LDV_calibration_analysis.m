@@ -67,16 +67,18 @@ f = data1.Frequency;
 % 'Better' LDV is CLV1000 Serial number 1062914. Optical bench is in a
 % black box outside the rack.
 %tau = -6.5e-5;    %Better CLV at 5kHz LPF, .005 m/s/v sens
-%tau = -9e-6;    %Better CLV at 50kHz LPF, .005 m/s/v sens
+tau = -9e-6;    %Better CLV at 50kHz LPF, .005 m/s/v sens
 %tau = -17e-6;    %Better CLV at 20kHz LPF, .005 m/s/v sens
 %tau = -2.5e-6;    %Better CLV at no LPF, .005 m/s/v sens
 
 % 'Worse' LDV is CLV1000 #5051762. This one has a very dim laser spot. The
 % optical bench is built into the rack. IE the fiber comes from the rack'
-tau = -4.3e-5; % worse CLV at no LPF, .002 m/s/v sens.
-tau = -4.6e-5; % worse CLV at 100kHz LPF, .002 m/s/v sens.
-tau = -5.8e-5; % worse CLV at 20kHz LPF, .002 m/s/v sens.
-tau = -1.04e-4; % worse CLV at 5kHz LPF, .002 m/s/v sens.
+%tau = -4.3e-5; % worse CLV at no LPF, .002 m/s/v sens.
+%tau = -4.6e-5; % worse CLV at 100kHz LPF, .002 m/s/v sens.
+%tau = -5.8e-5; % worse CLV at 20kHz LPF, .002 m/s/v sens.
+%tau = -1.04e-4; % worse CLV at 5kHz LPF, .002 m/s/v sens.
+% if you dont know the proper time delay set it to zero and fix later
+tau = 0;
 %compute the delay TF
 H_delay = frd(exp(-1j*2*pi*f*tau), f, 'FrequencyUnit', 'Hz');
 
@@ -100,7 +102,7 @@ loglog_pxi_frd(data1_s, 1, 1, 'Linewidth', 4);
 
 %legend('Shrew 1', 'Shrew 2')
 xlabel('Frequency [kHz]')
-ylabel('LDV vel re accel vel [m/s/m/s]')
+ylabel('LDV vel re BKaccel vel [m/s/m/s]')
 xlim([100, 10e3])
 % ylim([1e-1,1e1]) % Change if needed
 title(['LDV calibration ', fileName])
