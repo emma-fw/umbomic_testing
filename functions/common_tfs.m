@@ -1,6 +1,6 @@
 s = tf('s');
 ee = 1.602e-19;
-fs = 40000;  %sample rate of the ADC or data
+%fs = 40000;  %sample rate of the ADC or data
 tfs.s = s;
 
 tfs.logain = 1.91e12 * (1 - 1/(s*0.01 + 1))^2;
